@@ -7,6 +7,7 @@ A private-first, installable dream journal. It lets a person record dreams in te
 - Text entry or local voice recording; the saved opening view can be text or voice.
 - Dreams and audio are saved in browser IndexedDB on the current device.
 - The user creates every map relationship. The app never auto-links dreams.
+- AI reflections are switched off by default and have a global on/off control. They never run in the background; turning them on only makes the explicit invite button available.
 - After at least two dreams and one user-created link, the user can explicitly invite AI to ask grounded questions about that link.
 - The AI endpoint accepts exactly two written dream notes and the user's link. It does not receive recordings and cannot create, edit, or rename links.
 - Each dream has an unchecked opt-in control for future cross-user matching. That choice is stored locally; no profile or dream data is currently uploaded to a matching service.
@@ -17,7 +18,7 @@ A private-first, installable dream journal. It lets a person record dreams in te
 
 The static app can be served from the repository root. For local development, use an HTTPS-capable static/serverless dev platform; microphone access is generally restricted to secure contexts.
 
-The AI route is a Vercel-style serverless function at api/reflect.js. Deploy the repository root as the Vercel project root, then set:
+The AI route is a Vercel-style serverless function at api/reflect.js. A GitHub Pages workflow publishes the static app shell. GitHub Pages cannot run the serverless AI route. To enable AI, also import the repository into Vercel with the repository root as the project root, then set:
 
 - OPENAI_API_KEY as a server-side environment secret.
 - Optionally OPENAI_MODEL; the default is gpt-6-luna.
