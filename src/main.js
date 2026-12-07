@@ -54,6 +54,10 @@ function render() {
   updateInviteState();
   $("#dream-count").textContent = state.dreams.length ? `· ${state.dreams.length}` : "";
   $("#start-mode").value = state.settings.startMode ?? "text";
+  const aiEnabled = state.settings.aiEnabled === true;
+  $("#ai-enabled").checked = aiEnabled;
+  $("#ai-enabled").closest(".ai-toggle").querySelector("strong").textContent =
+    aiEnabled ? "AI reflections: on" : "AI reflections: off";
 }
 
 function renderDreams() {
@@ -160,13 +164,16 @@ function updateInviteState() {
   const select = $("#reflect-edge");
   const edge = state.edges.find(item => item.id === select.value);
   const ready = state.dreams.length >= 2 && Boolean(edge);
+  const enabled = state.settings.aiEnabled === true;
   const button = $("#invite-ai");
-  button.disabled = !ready;
+  button.disabled = !ready || !enabled;
   select.disabled = state.edges.length === 0;
-  $("#reflection-status").textContent = ready
-    ? "You made this link. Invite AI to ask questions about it; your map will stay yours."
-    : "Add at least two dreams and a link you created to invite AI.";
-  $("#reflection-status").classList.toggle("ready", ready);
+  $("#reflection-status").textContent = !enabled
+    ? "AI is off. Turn it on only when you are ready to ask about a link you created."
+    : ready
+      ? "You made this link. Invite AI to ask questions about it; your map will stay yours."
+      : "Add at least two dreams and a link you created to invite AI.";
+  $("#reflection-status").classList.toggle("ready", ready && enabled);
 
   const output = $("#ai-output");
   const answerArea = $("#answer-area");
@@ -346,8 +353,18 @@ $("#edge-list").addEventListener("click", async event => {
   render();
 });
 
+$("#ai-enabled").addEventListener("change", async event => {
+  state.settings.aiEnabled = event.target.checked;
+  await persist();
+  $("#ai-enabled").closest(".ai-toggle").querySelector("strong").textContent =
+    event.target.checked ? "AI reflections: on" : "AI reflections: off";
+  $("#ai-output").innerHTML = "";
+  $("#answer-area").hidden = true;
+  updateInviteState();
+});
 $("#reflect-edge").addEventListener("change", updateInviteState);
 $("#invite-ai").addEventListener("click", () => {
+  if (state.settings.aiEnabled !== true) return;
   const edge = state.edges.find(item => item.id === $("#reflect-edge").value);
   if (!edge) return;
   const from = state.dreams.find(item => item.id === edge.from);
@@ -364,6 +381,7 @@ $("#invite-ai").addEventListener("click", () => {
 $("#consent-cancel").addEventListener("click", () => aiDialog.close());
 $("#consent-continue").addEventListener("click", async () => {
   aiDialog.close();
+  if (state.settings.aiEnabled !== true) return;
   await askAIAboutUserLink();
 });
 
