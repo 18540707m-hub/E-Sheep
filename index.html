@@ -115,6 +115,10 @@
     .edge strong { color: var(--gold); font-weight: 700; }
     .reflection { padding: 22px; border-color: rgba(244,169,140,.26); background: #30253b; }
     .reflection .sub { max-width: 430px; }
+    .ai-toggle { display:flex; align-items:center; gap:10px; margin-top:14px; padding:12px; border:1px solid rgba(244,169,140,.24); border-radius:11px; background:rgba(33,27,49,.48); cursor:pointer; }
+    .ai-toggle input { width:17px; height:17px; margin:0; accent-color:var(--peach); }
+    .ai-toggle strong { display:block; color:var(--paper); font-size:10px; }
+    .ai-toggle small { display:block; margin-top:3px; color:var(--quiet); font-size:9px; line-height:1.45; }
     .reflection-status { margin: 14px 0 0; padding: 12px; border-radius: 10px; background: rgba(33,27,49,.54); color: var(--soft); font-size: 10px; line-height: 1.6; }
     .reflection-status.ready { color: var(--mint); }
     .ai-questions { display: grid; gap: 9px; margin-top: 12px; }
@@ -339,7 +343,11 @@
           <div class="kicker">AI, only when invited</div>
           <h2 id="reflection-heading" style="margin-top:8px">You lead. AI asks.</h2>
           <p class="sub">First write dreams and build a link yourself. Once you have mapped a relationship, you can invite AI to ask questions about that link. It will not create or change your map.</p>
-          <div class="reflection-status" id="reflection-status">Add at least two dreams and a link you created to invite AI.</div>
+          <label class="ai-toggle" for="ai-enabled">
+            <input type="checkbox" id="ai-enabled">
+            <span><strong>AI reflections: off</strong><small>Turn on only when you want to invite AI. It never runs in the background.</small></span>
+          </label>
+          <div class="reflection-status" id="reflection-status">AI is off. Turn it on only when you want to ask about a link you created.</div>
           <div class="field" style="margin-top:13px">
             <label for="reflect-edge">Choose a link to reflect on</label>
             <select id="reflect-edge" disabled></select>
