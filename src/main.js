@@ -167,6 +167,18 @@ function updateInviteState() {
     ? "You made this link. Invite AI to ask questions about it; your map will stay yours."
     : "Add at least two dreams and a link you created to invite AI.";
   $("#reflection-status").classList.toggle("ready", ready);
+
+  const output = $("#ai-output");
+  const answerArea = $("#answer-area");
+  if (edge?.aiQuestions?.length) {
+    output.innerHTML = edge.aiQuestions.map(question => `<div class="question">${escapeHtml(question)}</div>`).join("");
+    answerArea.hidden = false;
+    $("#ai-answer").value = edge.userReflection ?? "";
+    savedAnswerEdgeId = edge.id;
+  } else {
+    output.innerHTML = "";
+    answerArea.hidden = true;
+  }
 }
 
 async function addDream(record) {
