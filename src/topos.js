@@ -29,7 +29,16 @@ function norm(value) {
 }
 
 function featureSet(dream, key) {
-  const raw = values(dream?.[key] ?? dream?.features?.[key]);
+  const aliases = {
+    motifs: ["motifs"],
+    feelings: ["feelings", "feeling"],
+    places: ["places", "place"],
+    figures: ["figures"],
+    narrativeRoles: ["narrativeRoles", "narrativeRole"]
+  };
+  const raw = (aliases[key] ?? [key]).flatMap(name =>
+    values(dream?.[name] ?? dream?.features?.[name])
+  );
   return new Set(raw.map(norm).filter(Boolean));
 }
 
@@ -111,17 +120,23 @@ export function compareUsers(userA, userB, { threshold = DEFAULT_THRESHOLD } = {
   const directionalA = mean(bestA.map(item => item.score));
   const directionalB = mean(bestB.map(item => item.score));
   const score = round((directionalA + directionalB) / 2);
-  const support = [...bestA, ...bestB].filter(item => item.coherent).length;
-  const eligible = score >= threshold && support >= 2;
+  const supportingPairs = new Map();
+  for (const item of [...bestA, ...bestB]) {
+    if (item.coherent) supportingPairs.set(item.a.id + "::" + item.b.id, item);
+  }
+  const evidence = [...supportingPairs.values()];
+  const eligible = score >= threshold && evidence.length > 0;
 
   return {
     score,
     eligible,
-    evidence: [...bestA, ...bestB]
-      .filter(item => item.coherent)
-      .map(item => ({ dreamA: item.a.id, dreamB: item.b.id, score: item.score, contexts: item.evidence }))
-  };
-}
+    evidence: evidence.map(item => ({
+      dreamA: item.a.id,
+      dreamB: item.b.id,
+      score: item.score,
+      contexts: item.evidence
+    }))
+  };}
 
 /**
  * Conservative complete-link clustering: groups merge only when every
