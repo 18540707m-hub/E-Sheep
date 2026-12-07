@@ -95,6 +95,8 @@
     .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
     .tag { padding: 5px 8px; border: 1px solid rgba(201,184,239,.22); border-radius: 999px; color: var(--lilac); font-size: 8px; }
     .card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+    .match-consent { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; color: var(--quiet); font-size: 9px; line-height: 1.45; cursor: pointer; }
+    .match-consent input { margin: 1px 0 0; accent-color: var(--mint); }
     .small-btn { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--soft); font-size: 9px; }
     .small-btn:hover { border-color: var(--peach); color: var(--paper); }
     .delete-btn { color: #e9a49e; }
@@ -245,6 +247,20 @@
               <div class="field">
                 <label for="voice-transcript">Optional written fragment</label>
                 <textarea id="voice-transcript" maxlength="12000" placeholder="Add a line or two if you want to search or invite AI to reflect on it later."></textarea>
+              </div>
+              <div class="grid-two">
+                <div class="field">
+                  <label for="voice-feeling">Feeling or mood</label>
+                  <input id="voice-feeling" type="text" maxlength="120" placeholder="optional">
+                </div>
+                <div class="field">
+                  <label for="voice-place">Place or setting</label>
+                  <input id="voice-place" type="text" maxlength="120" placeholder="optional">
+                </div>
+              </div>
+              <div class="field">
+                <label for="voice-people">People or figures</label>
+                <input id="voice-people" type="text" maxlength="120" placeholder="optional, separate with commas">
               </div>
               <div class="voice-box">
                 <div>
