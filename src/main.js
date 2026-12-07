@@ -246,9 +246,9 @@ voiceForm.addEventListener("submit", async event => {
     title: $("#voice-title").value.trim(),
     narrative: $("#voice-transcript").value.trim(),
     motifs: listValues($("#voice-motifs").value),
-    feeling: "",
-    place: "",
-    figures: [],
+    feeling: $("#voice-feeling").value.trim(),
+    place: $("#voice-place").value.trim(),
+    figures: listValues($("#voice-people").value),
     audioBlob: recordingBlob,
     shareForMatching: false
   });
