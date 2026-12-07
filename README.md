@@ -18,7 +18,7 @@ A private-first, installable dream journal. It lets a person record dreams in te
 
 The static app can be served from the repository root. For local development, use an HTTPS-capable static/serverless dev platform; microphone access is generally restricted to secure contexts.
 
-The AI route is a Vercel-style serverless function at api/reflect.js. A GitHub Pages workflow publishes the static app shell. GitHub Pages cannot run the serverless AI route. To enable AI, also import the repository into Vercel with the repository root as the project root, then set:
+The AI route is a Vercel-style serverless function at api/reflect.js. A GitHub Pages workflow publishes the static app shell. GitHub Pages cannot run the serverless AI route. To enable AI, import the repository into Vercel with the repository root as the project root. In Vercel open **Project → Settings → Environment Variables** and add the secret below:
 
 - OPENAI_API_KEY as a server-side environment secret.
 - Optionally OPENAI_MODEL; the default is gpt-6-luna.
