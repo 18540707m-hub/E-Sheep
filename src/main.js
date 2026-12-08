@@ -437,6 +437,65 @@ $("#save-answer").addEventListener("click", async () => {
   $("#reflection-status").textContent = "Your reflection was saved with this link.";
 });
 
+function blobAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read a voice note."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function exportDreamsLocally() {
+  if (!state.dreams.length) {
+    setStatus("There are no dream notes to export yet.");
+    return;
+  }
+  const approved = confirm(
+    "Create a readable, unencrypted JSON file containing all dreams, labels, map links, reflections, settings, and saved voice recordings? The file will download to this device. No upload or AI request is made. Keep the file private."
+  );
+  if (!approved) return;
+
+  const button = $("#export-dreams");
+  button.disabled = true;
+  setStatus("Preparing a local export…");
+  try {
+    const dreams = [];
+    for (const dream of state.dreams) {
+      const exported = { ...dream };
+      delete exported.audioBlob;
+      if (dream.audioBlob instanceof Blob) {
+        exported.audioDataUrl = await blobAsDataUrl(dream.audioBlob);
+      }
+      dreams.push(exported);
+    }
+    const payload = {
+      format: "dream-atlas-local-export",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      dreams,
+      edges: state.edges,
+      settings: state.settings
+    };
+    const file = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `dream-atlas-local-export-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    setStatus("Local export downloaded. It is unencrypted; keep it private.");
+  } catch {
+    setStatus("Export failed. Your original dreams remain saved in this browser.", "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$("#export-dreams").addEventListener("click", exportDreamsLocally);
+
 $("#start-mode").addEventListener("change", async event => {
   state.settings.startMode = event.target.value;
   await persist();
