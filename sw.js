@@ -1,4 +1,4 @@
-const CACHE = "dream-atlas-shell-v4";
+const CACHE = "dream-atlas-shell-v5";
 const SHELL = [
   "./",
   "./index.html",
