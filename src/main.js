@@ -138,7 +138,7 @@ function renderMap() {
   const palette = ["#f4a98c", "#c9b8ef", "#b9e4c9", "#f2d28c"];
   const points = new Map();
   mapDreams.forEach((dream, index) => {
-    const angle = -Math.PI / 2 + (Math.PI * 2 * index / Math.max(n, 1));
+    const angle = -Math.PI / 2 + (Math.PI * 2 * index / Math.max(visibleCount, 1));
     points.set(dream.id, {
       x: centerX + Math.cos(angle) * radiusX,
       y: centerY + Math.sin(angle) * radiusY,
