@@ -1,7 +1,8 @@
 import { loadJournal, saveJournal } from "./db.js";
 
 const $ = selector => document.querySelector(selector);
-const state = { dreams: [], edges: [], settings: { startMode: "text" } };
+const state = { dreams: [], edges: [], dreamCategoryFilter: "all", settings: { startMode: "text" } };
+let visibleDreamLimit = 40;
 let recorder = null;
 let recordingChunks = [];
 let recordingBlob = null;
@@ -60,36 +61,65 @@ function render() {
     aiEnabled ? "AI reflections: on" : "AI reflections: off";
 }
 
+function buildDreamCategoryFilter() {
+  const select = $("#dream-category-filter");
+  const previous = state.dreamCategoryFilter || "all";
+  const categories = [...new Set(state.dreams.flatMap(dream => Array.isArray(dream.categories) ? dream.categories : []))]
+    .filter(value => typeof value === "string" && value.trim())
+    .sort((a, b) => a.localeCompare(b));
+  select.innerHTML = '<option value="all">All dreams</option>' +
+    categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
+  select.value = categories.includes(previous) ? previous : "all";
+  state.dreamCategoryFilter = select.value;
+}
+
 function renderDreams() {
   const container = $("#dream-list");
-  if (!state.dreams.length) {
-    container.innerHTML = '<div class="empty">Your first dream can be a sentence, a fragment, or a recording.<br>Nothing is interpreted unless you choose.</div>';
+  buildDreamCategoryFilter();
+  const selectedCategory = state.dreamCategoryFilter || "all";
+  const filtered = state.dreams
+    .filter(dream => selectedCategory === "all" || (dream.categories ?? []).includes(selectedCategory))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const shown = filtered.slice(0, visibleDreamLimit);
+  const more = $("#show-more-dreams");
+  more.hidden = filtered.length <= visibleDreamLimit;
+  more.textContent = `Show more dreams (${filtered.length - visibleDreamLimit} left)`;
+
+  if (!filtered.length) {
+    container.innerHTML = state.dreams.length
+      ? '<div class="empty">No dreams are in this category yet.</div>'
+      : '<div class="empty">Your first dream can be a sentence, a fragment, or a recording.<br>Nothing is interpreted unless you choose.</div>';
     return;
   }
 
-  container.innerHTML = [...state.dreams]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map(dream => {
-      const tags = [
-        ...(dream.motifs ?? []).map(value => ({ label: value, kind: "motif" })),
-        dream.feeling && { label: dream.feeling, kind: "feeling" },
-        dream.place && { label: dream.place, kind: "place" },
-        ...(dream.figures ?? []).map(value => ({ label: value, kind: "figure" }))
-      ].filter(Boolean);
-      const audio = dream.audioBlob
-        ? `<audio controls preload="none" src="${URL.createObjectURL(dream.audioBlob)}" aria-label="Voice note for ${escapeHtml(dream.title)}"></audio><div class="audio-indicator">● Voice note saved on this device</div>`
-        : "";
-      return `<article class="dream-card" data-dream-id="${escapeHtml(dream.id)}">
-        <div class="dream-card-head">
-          <div><h3>${escapeHtml(dream.title)}</h3><div class="dream-date">${escapeHtml(dateLabel(dream.createdAt))}</div></div>
-          <button class="small-btn delete-btn" type="button" data-action="delete" aria-label="Delete ${escapeHtml(dream.title)}">Delete</button>
-        </div>
-        ${dream.narrative ? `<p class="dream-copy">${escapeHtml(dream.narrative)}</p>` : '<p class="dream-copy" style="color:#9c91ad">No written transcript. Audio stays on this device.</p>'}
-        ${audio}
-        ${tags.length ? `<div class="tags">${tags.map(tag => `<span class="tag">${escapeHtml(tag.label)}</span>`).join("")}</div>` : ""}
-        <label class="match-consent"><input type="checkbox" data-action="matching-opt-in" ${dream.shareForMatching ? "checked" : ""}> Include its feature labels in future matching</label>
-      </article>`;
-    }).join("");
+  container.innerHTML = shown.map(dream => {
+    const tags = [
+      ...(dream.motifs ?? []).map(value => ({ label: value })),
+      dream.feeling && { label: dream.feeling },
+      dream.place && { label: dream.place },
+      ...(dream.figures ?? []).map(value => ({ label: value })),
+      ...(dream.categories ?? []).map(value => ({ label: value, category: true }))
+    ].filter(Boolean);
+    const audio = dream.audioBlob
+      ? `<audio controls preload="none" src="${URL.createObjectURL(dream.audioBlob)}" aria-label="Voice note for ${escapeHtml(dream.title)}"></audio><div class="audio-indicator">● Voice note saved on this device</div>`
+      : "";
+    return `<article class="dream-card" data-dream-id="${escapeHtml(dream.id)}">
+      <div class="dream-card-head">
+        <div><h3>${escapeHtml(dream.title)}</h3><div class="dream-date">${escapeHtml(dateLabel(dream.createdAt))}${dream.importedFrom ? " · imported from Diary" : ""}</div></div>
+        <button class="small-btn delete-btn" type="button" data-action="delete" aria-label="Delete ${escapeHtml(dream.title)}">Delete</button>
+      </div>
+      ${dream.narrative ? `<p class="dream-copy">${escapeHtml(dream.narrative)}</p>` : '<p class="dream-copy" style="color:#9c91ad">No written transcript. Audio stays on this device.</p>'}
+      ${audio}
+      ${tags.length ? `<div class="tags">${tags.map(tag => `<span class="tag">${escapeHtml(tag.label)}</span>`).join("")}</div>` : ""}
+      <div class="category-editor">
+        <label>Categories · comma separated
+          <input type="text" data-action="category-input" maxlength="360" value="${escapeHtml((dream.categories ?? []).join(", "))}" placeholder="Dreams, recurring, family">
+        </label>
+        <button class="small-btn" type="button" data-action="save-categories">Save categories</button>
+      </div>
+      <label class="match-consent"><input type="checkbox" data-action="matching-opt-in" ${dream.shareForMatching ? "checked" : ""}> Include its feature labels in future matching</label>
+    </article>`;
+  }).join("");
 }
 
 function renderMap() {
@@ -99,13 +129,15 @@ function renderMap() {
     stage.innerHTML = '<div class="map-empty">Your map will appear here.<br>Save dreams, then choose which ones relate.</div>';
     return;
   }
+  const mapDreams = state.dreams.slice(0, 40);
+  const visibleCount = mapDreams.length;
   const width = 600, height = 260;
   const centerX = width / 2, centerY = height / 2;
-  const radiusX = Math.min(225, 45 + n * 22);
-  const radiusY = Math.min(86, 25 + n * 8);
+  const radiusX = Math.min(225, 45 + visibleCount * 22);
+  const radiusY = Math.min(86, 25 + visibleCount * 8);
   const palette = ["#f4a98c", "#c9b8ef", "#b9e4c9", "#f2d28c"];
   const points = new Map();
-  state.dreams.forEach((dream, index) => {
+  mapDreams.forEach((dream, index) => {
     const angle = -Math.PI / 2 + (Math.PI * 2 * index / Math.max(n, 1));
     points.set(dream.id, {
       x: centerX + Math.cos(angle) * radiusX,
@@ -121,13 +153,13 @@ function renderMap() {
     return `<g><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#877a99" stroke-width="1.5" stroke-dasharray="4 5"/><text x="${midX}" y="${midY - 7}" fill="#f2d28c" font-size="9" text-anchor="middle">${escapeHtml(edge.label)}</text></g>`;
   }).join("");
 
-  const nodes = state.dreams.map(dream => {
+  const nodes = mapDreams.map(dream => {
     const point = points.get(dream.id);
     const label = dream.title.length > 18 ? dream.title.slice(0, 17) + "…" : dream.title;
     return `<g><circle cx="${point.x}" cy="${point.y}" r="9" fill="${point.color}" stroke="#211b31" stroke-width="3"/><text x="${point.x}" y="${point.y + 25}" fill="#f5eddc" font-size="10" text-anchor="middle">${escapeHtml(label)}</text></g>`;
   }).join("");
 
-  stage.innerHTML = `<svg class="map-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Dream map showing ${n} dream nodes and ${state.edges.length} user-created links"><g>${lines}${nodes}</g></svg>`;
+  stage.innerHTML = `<svg class="map-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Dream map showing ${visibleCount} dreams and user-created links; at most 40 dreams are displayed"><g>${lines}${nodes}</g></svg>`;
 }
 
 function fillSelect(select, items, placeholder, labelFn) {
@@ -189,7 +221,7 @@ function updateInviteState() {
 }
 
 async function addDream(record) {
-  state.dreams.unshift({ id: uid(), createdAt: new Date().toISOString(), shareForMatching: false, ...record });
+  state.dreams.unshift({ id: uid(), createdAt: new Date().toISOString(), shareForMatching: false, categories: [], ...record });
   await persist();
   render();
 }
@@ -296,6 +328,18 @@ $("#dream-list").addEventListener("change", async event => {
 });
 
 $("#dream-list").addEventListener("click", async event => {
+  const categoryButton = event.target.closest("[data-action=save-categories]");
+  if (categoryButton) {
+    const categoryCard = categoryButton.closest("[data-dream-id]");
+    const categoryDream = state.dreams.find(item => item.id === categoryCard?.dataset.dreamId);
+    const input = categoryCard?.querySelector("[data-action=category-input]");
+    if (!categoryDream || !input) return;
+    categoryDream.categories = [...new Set(listValues(input.value).map(value => value.slice(0, 60)))].slice(0, 30);
+    await persist();
+    render();
+    setStatus("Dream categories saved on this device.");
+    return;
+  }
   const button = event.target.closest("[data-action=delete]");
   if (!button) return;
   const card = button.closest("[data-dream-id]");
@@ -437,6 +481,64 @@ $("#save-answer").addEventListener("click", async () => {
   $("#reflection-status").textContent = "Your reflection was saved with this link.";
 });
 
+async function importDiaryDreams(file) {
+  if (!file) return;
+  if (file.size > 50 * 1024 * 1024) {
+    setStatus("That import file is over 50 MB. Split the Diary export and try again.", "error");
+    return;
+  }
+  try {
+    const payload = JSON.parse(await file.text());
+    if (payload?.format !== "diary-dreams-for-atlas-v1" || !Array.isArray(payload.notes)) {
+      throw new Error("Choose the JSON file exported by Diary’s “Export Dream group” button.");
+    }
+    const seen = new Set(state.dreams.map(dream => dream.diarySourceId).filter(Boolean));
+    const imported = payload.notes.flatMap(note => {
+      if (!note || typeof note !== "object") return [];
+      const sourceId = String(note.sourceId ?? "");
+      if (!sourceId || seen.has(sourceId)) return [];
+      seen.add(sourceId);
+      const categories = [...new Set((Array.isArray(note.categories) ? note.categories : ["Dreams"])
+        .filter(value => typeof value === "string")
+        .map(value => value.trim().slice(0, 60))
+        .filter(Boolean))].slice(0, 30);
+      if (!categories.some(value => value.toLocaleLowerCase() === "dreams")) categories.unshift("Dreams");
+      return [{
+        id: uid(),
+        diarySourceId: sourceId,
+        importedFrom: "Diary",
+        createdAt: new Date().toISOString(),
+        type: "imported",
+        title: String(note.title || "Untitled Diary dream").slice(0, 180),
+        narrative: String(note.narrative ?? note.text ?? "").slice(0, 120000),
+        motifs: [],
+        feeling: "",
+        place: "",
+        figures: [],
+        categories,
+        shareForMatching: false
+      }];
+    });
+    if (!imported.length) {
+      setStatus("No new Diary dream notes found. They may already be imported, or none were in the file.", "error");
+      return;
+    }
+    const previousDreams = state.dreams;
+    state.dreams = [...imported, ...previousDreams];
+    try {
+      await persist();
+    } catch (error) {
+      state.dreams = previousDreams;
+      throw error;
+    }
+    visibleDreamLimit = Math.max(visibleDreamLimit, 40);
+    render();
+    setStatus(`Imported ${imported.length.toLocaleString()} Diary dream notes into this browser. No upload was made.`);
+  } catch (error) {
+    setStatus(error.message || "Could not import that file. Your existing dreams are unchanged.", "error");
+  }
+}
+
 function blobAsDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -495,6 +597,20 @@ async function exportDreamsLocally() {
 }
 
 $("#export-dreams").addEventListener("click", exportDreamsLocally);
+$("#import-diary-dreams").addEventListener("click", () => $("#diary-import-file").click());
+$("#diary-import-file").addEventListener("change", async event => {
+  await importDiaryDreams(event.target.files?.[0]);
+  event.target.value = "";
+});
+$("#dream-category-filter").addEventListener("change", event => {
+  state.dreamCategoryFilter = event.target.value;
+  visibleDreamLimit = 40;
+  renderDreams();
+});
+$("#show-more-dreams").addEventListener("click", () => {
+  visibleDreamLimit += 40;
+  renderDreams();
+});
 
 $("#start-mode").addEventListener("change", async event => {
   state.settings.startMode = event.target.value;
