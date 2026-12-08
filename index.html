@@ -86,6 +86,12 @@
     .saved-voice { display: none; width: 100%; }
     .list-panel { padding: 22px; }
     .dream-list { display: grid; gap: 10px; }
+    .dream-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .dream-filters { display:flex; align-items:center; gap:10px; margin: 0 0 14px; color:var(--soft); font-size:10px; }
+    .dream-filters select { max-width:220px; }
+    .category-editor { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end; margin-top:12px; }
+    .category-editor label { display:grid; gap:5px; color:var(--quiet); font-size:9px; }
+    .category-editor input { min-height:34px; padding:0 9px; }
     .empty { padding: 27px 16px; border: 1px dashed var(--line); border-radius: 13px; color: var(--quiet); font-size: 11px; line-height: 1.6; text-align: center; }
     .dream-card { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: rgba(33,27,49,.57); }
     .dream-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
@@ -290,9 +296,18 @@
               <h2 id="dream-list-heading">Your dreams <span id="dream-count" class="nav-meta"></span></h2>
               <p class="sub">Only you can see this journal on this device.</p>
             </div>
-            <button class="button secondary" id="export-dreams" type="button">Export local copy</button>
+            <div class="dream-actions">
+              <input id="diary-import-file" type="file" accept=".json,application/json" hidden>
+              <button class="button secondary" id="import-diary-dreams" type="button">Import Diary dreams</button>
+              <button class="button secondary" id="export-dreams" type="button">Export local copy</button>
+            </div>
+          </div>
+          <div class="dream-filters">
+            <label for="dream-category-filter">Show category</label>
+            <select id="dream-category-filter"><option value="all">All dreams</option></select>
           </div>
           <div class="dream-list" id="dream-list"></div>
+          <button class="button secondary" id="show-more-dreams" type="button" hidden>Show more dreams</button>
         </section>
       </div>
 
