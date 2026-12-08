@@ -5,6 +5,7 @@ A private-first, installable dream journal. It lets a person record dreams in te
 ## Current app
 
 - Text entry or local voice recording; the saved opening view can be text or voice.
+- **Export local copy** downloads a JSON file in the current browser. It includes written dreams, relationships, settings, reflections, and voice recordings. The export is unencrypted and is not uploaded by the app.
 - Dreams and audio are saved in browser IndexedDB on the current device.
 - The user creates every map relationship. The app never auto-links dreams.
 - AI reflections are switched off by default and have a global on/off control. They never run in the background; turning them on only makes the explicit invite button available.
@@ -35,7 +36,7 @@ Before making the API public, add authentication and server-side rate limiting. 
 4. They select a link and deliberately invite AI. A confirmation dialog identifies the written notes and labels that will be sent. Audio is never sent.
 5. AI returns questions only. The person may answer, disagree, or leave them unanswered. The map remains unchanged.
 
-Browser storage is local to that browser profile and is not encrypted by this app. Clearing site data or changing devices can remove or strand saved dreams; export, backup, accounts, and syncing are future work.
+Browser storage is local to that browser profile and is not encrypted by this app. **Export local copy** creates an unencrypted file on the device; the export action makes no network request and does not call the AI endpoint. Keep the file private. Import, encrypted backups, accounts, and syncing are future work. Clearing site data or changing devices can remove or strand saved dreams.
 
 ## Matching model
 
