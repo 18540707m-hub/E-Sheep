@@ -7,6 +7,8 @@ A private-first, installable dream journal. It lets a person record dreams in te
 - Text entry or local voice recording; the saved opening view can be text or voice.
 - **Export local copy** downloads a JSON file in the current browser. It includes written dreams, relationships, settings, reflections, and voice recordings. The export is unencrypted and is not uploaded by the app.
 - Dreams and audio are saved in browser IndexedDB on the current device.
+- The Diary local viewer can export notes assigned to the **Dreams** group as an unencrypted JSON file. Use **Import Diary dreams** here to transfer that file into Dream Atlas. The transfer is a manual file download/upload between the two local apps; it does not upload notes to a server. Re-imports skip Diary note IDs already imported.
+- Each dream can have user-defined comma-separated categories. Filter the list by category; imported Diary groups are kept as categories.
 - The user creates every map relationship. The app never auto-links dreams.
 - AI reflections are switched off by default and have a global on/off control. They never run in the background; turning them on only makes the explicit invite button available.
 - After at least two dreams and one user-created link, the user can explicitly invite AI to ask grounded questions about that link.
@@ -71,8 +73,8 @@ A next formalization step is to agree on the context site and coverage rules, th
 
 ## Files
 
-- index.html — responsive app interface and local consent dialog.
-- src/main.js — capture, human-authored mapping, opt-in labels, and invited AI flow.
+- index.html — responsive app interface, Diary import control, and local consent dialog.
+- src/main.js — capture, local Diary import/export, category grouping, human-authored mapping, opt-in labels, and invited AI flow.
 - src/db.js — local IndexedDB journal storage.
 - src/topos.js — dream comparison, user matching, and complete-link clustering.
 - api/reflect.js — server-side OpenAI Responses API call; returns questions only.
