@@ -510,7 +510,7 @@ async function importDiaryDreams(file) {
         createdAt: new Date().toISOString(),
         type: "imported",
         title: String(note.title || "Untitled Diary dream").slice(0, 180),
-        narrative: String(note.narrative ?? note.text ?? "").slice(0, 120000),
+        narrative: String(note.narrative ?? note.text ?? ""),
         motifs: [],
         feeling: "",
         place: "",
