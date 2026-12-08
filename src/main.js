@@ -448,7 +448,7 @@ function blobAsDataUrl(blob) {
 
 async function exportDreamsLocally() {
   if (!state.dreams.length) {
-    setStatus("There are no dream notes to export yet.");
+    setStatus("No Dream Atlas dreams are saved in this browser profile. Open the app instance where you saved them; Diary notes are separate.");
     return;
   }
   const approved = confirm(
